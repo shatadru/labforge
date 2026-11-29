@@ -38,6 +38,7 @@ Runtime config is environment variables. systemd loads
 | `GRAPHICS_TYPE` | `vnc` | `vnc`, `spice`, or `none` |
 | `GRAPHICS_LISTEN` | `127.0.0.1` | Must be loopback |
 | `VM_PASSWORD` | none | Optional server-wide fallback password |
+| `VM_DOMAIN` | `internal` | DNS suffix for guest FQDNs (avoid `.local`, reserved for mDNS) |
 | `TAILSCALE_AUTH_KEY_FILE` | none | Path to Tailscale auth key file |
 | `TAILSCALE_LOGOUT_ON_DELETE` | `true` | `tailscale logout` before delete |
 | `METRICS_ENABLED` | `true` | QEMU guest agent metrics |

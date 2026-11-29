@@ -139,7 +139,8 @@ class LabTests(unittest.TestCase):
         client = VirshClient(templates_dir='cloud_init_templates')
         text = client._render_template(
             'user-data.j2', vm_name='labs-demo', vm_user='deploy',
-            ssh_keys=['ssh-ed25519 AAAATEST test-key'], vm_password='S3cret!pass')
+            ssh_keys=['ssh-ed25519 AAAATEST test-key'], vm_password='S3cret!pass',
+            vm_domain='internal')
         self.assertIn('deploy', text)
         self.assertIn('S3cret!pass', text)
         self.assertIn('plain_text_passwd', text)
@@ -151,7 +152,8 @@ class LabTests(unittest.TestCase):
         client = VirshClient(templates_dir='cloud_init_templates')
         text = client._render_template(
             'user-data.j2', vm_name='labs-demo', vm_user='deploy',
-            ssh_keys=['ssh-ed25519 AAAATEST test-key'], vm_password=None)
+            ssh_keys=['ssh-ed25519 AAAATEST test-key'], vm_password=None,
+            vm_domain='internal')
         self.assertIn('ssh_pwauth: false', text)
         self.assertIn('lock_passwd: true', text)
         self.assertNotIn('plain_text_passwd', text)
@@ -165,13 +167,31 @@ class LabTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             self.assertIsNone(Settings(_env_file=None).vm_password)
 
+    def test_fqdn_uses_configured_domain(self):
+        """Guest FQDN avoids the mDNS-reserved .local suffix."""
+        client = VirshClient(templates_dir='cloud_init_templates')
+        text = client._render_template(
+            'user-data.j2', vm_name='labs-demo', vm_user='cloud-user',
+            ssh_keys=['ssh-ed25519 AAAATEST'], vm_password=None,
+            tailscale_enabled=False, vm_domain='internal')
+        self.assertIn('fqdn: "labs-demo.internal"', text)
+        self.assertNotIn('.local', text)
+
+    def test_vm_domain_defaults_to_internal(self):
+        """VM_DOMAIN defaults to internal so guests are not stuck on .local."""
+        from app.config import Settings
+        import os
+        env = {k: v for k, v in os.environ.items() if k not in ("VM_DOMAIN",)}
+        with patch.dict(os.environ, env, clear=True):
+            self.assertEqual(Settings(_env_file=None).vm_domain, "internal")
+
     def test_tailscale_in_userdata_when_enabled(self):
         """Enabling Tailscale adds the first-boot join script (official installer)."""
         client = VirshClient(templates_dir='cloud_init_templates')
         text = client._render_template(
             'user-data.j2', vm_name='labs-demo', vm_user='cloud-user',
             ssh_keys=['ssh-ed25519 AAAATEST'], vm_password=None,
-            tailscale_enabled=True)
+            tailscale_enabled=True, vm_domain='internal')
         self.assertIn('tailscale', text)
         self.assertIn('https://tailscale.com/install.sh', text)
         self.assertIn('--auth-key=', text)
@@ -186,7 +206,7 @@ class LabTests(unittest.TestCase):
         text = client._render_template(
             'user-data.j2', vm_name='labs-demo', vm_user='cloud-user',
             ssh_keys=['ssh-ed25519 AAAATEST'], vm_password=None,
-            tailscale_enabled=False)
+            tailscale_enabled=False, vm_domain='internal')
         self.assertNotIn('tailscale', text)
         self.assertNotIn('curl', text)
         self.assertIn('qemu-guest-agent', text)
@@ -219,7 +239,7 @@ class LabTests(unittest.TestCase):
         text = client._render_template(
             'user-data.j2', vm_name='labs-demo', vm_user='deploy',
             ssh_keys=['ssh-ed25519 AAAATEST'], vm_password=None,
-            tailscale_enabled=True)
+            tailscale_enabled=True, vm_domain='internal')
         self.assertNotIn('tskey', text)
         self.assertIn('--auth-key=', text)
         self.assertIn('/run/labforge-seed/authkey', text)

@@ -1,6 +1,6 @@
 #cloud-config
 hostname: {{ vm_name | tojson }}
-fqdn: {{ (vm_name ~ '.local') | tojson }}
+fqdn: {{ (vm_name ~ '.' ~ vm_domain) | tojson }}
 disable_root: true
 ssh_pwauth: {{ 'true' if vm_password | default('') else 'false' }}
 users:

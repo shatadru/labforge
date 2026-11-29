@@ -626,7 +626,8 @@ class VirshClient:
                            vm_user=guest_user,
                            ssh_keys=ssh_keys,
                            vm_password=guest_password,
-                           tailscale_enabled=ts_enabled)
+                           tailscale_enabled=ts_enabled,
+                           vm_domain=settings.vm_domain)
             user_data = self._render_template("user-data.j2", search_dir=template_dir, **context)
             meta_data = self._render_template("meta-data.j2", search_dir=template_dir, **context)
             network_config = self._render_template("network-config.j2", search_dir=template_dir, **context)
