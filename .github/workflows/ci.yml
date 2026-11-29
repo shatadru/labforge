@@ -428,6 +428,10 @@ jobs:
           for unit in /tmp/labforge.service /tmp/labforge-agent.service; do
             echo "== $unit"
             out=$(systemd-analyze verify --man=no "$unit" 2>&1 || true)
+            # systemd-analyze also reports problems in the runner's own units
+            # (e.g. options removed in a newer systemd). Only fail on output
+            # that names the unit under test.
+            out=$(printf '%s\n' "$out" | grep -Ev '^(/usr)?/lib/systemd/system/' || true)
             if [ -n "$out" ]; then
               echo "$out"
               echo "systemd-analyze verify reported errors for $unit" >&2
