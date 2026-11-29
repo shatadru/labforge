@@ -115,6 +115,17 @@ class Settings(BaseSettings):
     default_os_variant: str = "generic"
     vm_network: str = "default"
 
+    # DNS suffix for guest FQDNs (hostname + "." + VM_DOMAIN). Do not use
+    # ".local": it is reserved for mDNS, and unicast lookups for it can block
+    # for the full resolver timeout before falling back.
+    vm_domain: str = Field(
+        default="internal",
+        alias="VM_DOMAIN",
+        min_length=1,
+        max_length=253,
+        pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+    )
+
     # Console
     console_enabled: bool = True
     console_max_sessions: int = Field(default=5, ge=1, le=64)
