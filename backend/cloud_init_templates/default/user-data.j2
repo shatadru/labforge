@@ -137,7 +137,7 @@ write_files:
       while [ "$i" -lt 5 ]; do
         echo "tailscale up attempt $((i + 1))"
         if tailscale $TS_SOCKET up --auth-key="$(cat "$KEY_FILE")" \
-             --hostname "$(hostname)" --accept-routes=false; then
+             --hostname "$(hostname)" --accept-routes=false --accept-dns=false; then
           echo "tailscale up succeeded"
           break
         fi
@@ -171,5 +171,5 @@ runcmd:
   - [systemctl, enable, --now, qemu-guest-agent.service]
   - [systemctl, enable, --now, serial-getty@ttyS0.service]
   {% if tailscale_enabled | default(false) %}
-  - [sh, -c, /usr/local/sbin/labforge-tailscale-up]
+  - [sh, -c, "systemd-run --unit=labforge-tailscale-up --collect /usr/local/sbin/labforge-tailscale-up"]
   {% endif %}
